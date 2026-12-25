@@ -21,6 +21,15 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 
 try {
+    # Generate the concrete Native Messaging manifest from the shipped template.
+    # Source/release archives intentionally contain only the template (no machine path).
+    $manifestTemplatePath = Join-Path $Ui 'native-host\com.usguard.bridge.template.json'
+    $manifestPath = Join-Path $Ui 'native-host\com.usguard.bridge.json'
+    if (Test-Path -LiteralPath $manifestTemplatePath) {
+        $tpl = [System.IO.File]::ReadAllText($manifestTemplatePath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+        $tpl.path = $HostExe
+        [System.IO.File]::WriteAllText($manifestPath, ($tpl | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding($false)))
+    }
     foreach ($required in @($Exe, $HostExe, (Join-Path $Ui 'Newtonsoft.Json.dll'), (Join-Path $Ui 'USGuard.exe.config'), (Join-Path $Ui 'native-host\com.usguard.bridge.json'))) {
         if (-not (Test-Path -LiteralPath $required)) { throw "缺少文件：$required（请先运行 scripts\build-ui.ps1）" }
     }
@@ -62,10 +71,6 @@ try {
     }
 
     # 3. Chrome native messaging host (current user, 64-bit Chrome reads this view).
-    $manifestPath = Join-Path $Ui 'native-host\com.usguard.bridge.json'
-    $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
-    $manifest.path = $HostExe
-    [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding($false)))
     $nativeKey = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.usguard.bridge'
     New-Item -Path $nativeKey -Force | Out-Null
     Set-Item -Path $nativeKey -Value $manifestPath
