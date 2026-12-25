@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "US Guard · Google US Exit",
+  "version": "0.3.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6n1QYGKBoO14tetoU/1MrHdNNKklUNLzLqt/T/CpIH2515gjkvHXyk5YQJWzeRCicOI0DCC7XIfGEqT3AtG4JFRPvrphvHrYvo2DU9YJBUbncYt9Ht0fXMi4WSPj4macrSLIE8sKY3+k12h5FizlphtS3vlsJjObdhkiOlQzJEx6F3uVTvOBoKjO2c2qBIKhVPeB4Bp0+ylaCkt53i8VY2l5+H4XwyZBg+KbHzASXt109QMOBhdjm2njR6OCm48k44a8bGXKqTfMPxVTH0pjHui9aBR49s8S1b94FYkRhv10E0aEyBtkbONh4LLxDYzbYTWqg1mQ2AwgwFflZld1gQIDAQAB",
+  "description": "US-only Chrome tunnel: every Chrome request (including Chinese sites) exits through the US-only Xray entry 127.0.0.1:7898. Managed by the US Guard desktop console over native messaging. Fail-closes on outage; aligns browser timezone to America/Los_Angeles.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "proxy",
+    "storage",
+    "alarms",
+    "offscreen",
+    "privacy",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://ipinfo.io/*",
+    "https://api.ipify.org/*",
+    "https://domains.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "US Guard",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["timezone.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    }
+  ]
+}

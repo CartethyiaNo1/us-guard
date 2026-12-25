@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>US Guard</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">US</span>
+      <div>
+        <h1>US Guard</h1>
+        <p>Google 美国出口守卫</p>
+      </div>
+    </div>
+    <span id="phaseBadge" class="pill waiting">读取中</span>
+  </header>
+
+  <main>
+    <section id="hero" class="hero waiting">
+      <div id="phaseTitle" class="phase-title">正在读取状态…</div>
+      <div id="phaseSub" class="phase-sub">连接扩展后台</div>
+      <div class="ip-grid">
+        <div><span class="label">Google 看到的出口 IP</span><code id="currentIp">—</code></div>
+        <div><span class="label">位置</span><span id="location">—</span></div>
+        <div><span class="label">延迟</span><span id="latency">—</span></div>
+        <div><span class="label">网络组织</span><span id="org">—</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row"><span>期望出口 IP</span><code id="expectedIp">—</code></div>
+      <div class="row"><span>探测通道</span><code id="proxyInfo">—</code></div>
+      <div class="row"><span>连续失败</span><span id="failCount">0</span></div>
+      <div class="row"><span>上次检测</span><span id="lastTime">—</span></div>
+      <div class="row error-row" id="errorRow" hidden><span>原因</span><span id="lastError"></span></div>
+    </section>
+
+    <div class="actions">
+      <button id="btnProbe" class="primary">立即检测</button>
+      <button id="btnUnblock" class="primary danger" hidden>解除拦截并重试</button>
+    </div>
+    <button id="btnToggle" class="ghost">暂停保护</button>
+
+    <details id="logBox" class="log-box">
+      <summary>最近事件</summary>
+      <ul id="logs"></ul>
+    </details>
+  </main>
+
+  <footer>
+    <a href="#" id="linkOptions">高级设置</a>
+    <span>Chrome 全量走美国 · 中文站点同样经美国节点</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

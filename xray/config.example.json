@@ -1,0 +1,122 @@
+{
+  "log": {
+    "loglevel": "warning",
+    "error": "./xray-error.log"
+  },
+  "inbounds": [
+    {
+      "tag": "chrome-general",
+      "listen": "127.0.0.1",
+      "port": 7890,
+      "protocol": "http",
+      "settings": {
+        "timeout": 0,
+        "allowTransparent": false
+      }
+    },
+    {
+      "tag": "chrome-us-only",
+      "listen": "127.0.0.1",
+      "port": 7898,
+      "protocol": "http",
+      "settings": {
+        "timeout": 0,
+        "allowTransparent": false
+      }
+    },
+    {
+      "tag": "socks-general",
+      "listen": "127.0.0.1",
+      "port": 7891,
+      "protocol": "socks",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      }
+    },
+    {
+      "tag": "socks-us-only",
+      "listen": "127.0.0.1",
+      "port": 7892,
+      "protocol": "socks",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "us-vless",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "your-server.example.com",
+            "port": 443,
+            "users": [
+              {
+                "id": "00000000-0000-0000-0000-000000000000",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "www.example.com",
+          "fingerprint": "chrome",
+          "publicKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "shortId": "00000000",
+          "spiderX": ""
+        },
+        "sockopt": {
+          "domainStrategy": "UseIPv4"
+        }
+      }
+    },
+    {
+      "tag": "direct",
+      "protocol": "freedom",
+      "settings": {},
+      "streamSettings": {
+        "sockopt": {
+          "domainStrategy": "UseIPv4"
+        }
+      }
+    }
+  ],
+  "routing": {
+    "domainStrategy": "AsIs",
+    "domainMatcher": "hybrid",
+    "rules": [
+      {
+        "type": "field",
+        "inboundTag": [
+          "chrome-us-only",
+          "socks-us-only"
+        ],
+        "outboundTag": "us-vless"
+      },
+      {
+        "type": "field",
+        "domain": [
+          "geosite:cn"
+        ],
+        "outboundTag": "direct"
+      },
+      {
+        "type": "field",
+        "ip": [
+          "geoip:cn",
+          "geoip:private"
+        ],
+        "outboundTag": "direct"
+      }
+    ]
+  }
+}

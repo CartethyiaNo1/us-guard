@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>US Guard 高级设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="logo">US</div>
+      <div>
+        <h1>US Guard 高级设置</h1>
+        <p>Chrome 只使用美国出口：全部请求（包括中文网站）都走本地 Xray 的 US-only 入口，中国直连对 Chrome 已禁用。</p>
+      </div>
+    </header>
+
+    <form id="form">
+      <fieldset>
+        <legend>出口校验</legend>
+      <label>期望出口 IP（可选；留空表示任意美国出口）<input name="expectedIp" pattern="[0-9a-fA-F:.]+"></label>
+        <label>期望国家代码<input name="expectedCountry" maxlength="2" required></label>
+        <label>探测 URL（每行一个，按顺序回退）
+          <textarea name="probeUrls" rows="4" spellcheck="false"></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Xray 本地入口（必须与 xray/config.json 一致）</legend>
+        <div class="grid3">
+          <label>Chrome 全量入口 generalProxy（US-only）<input name="generalProxy" required></label>
+          <label>美国专用探测入口 usProxy<input name="usProxy" required></label>
+          <label>熔断死端口 deadProxy<input name="deadProxy" required></label>
+        </div>
+        <p class="hint">默认 generalProxy = usProxy = 127.0.0.1:7898（Xray 的 US-only 入口，所有目标均走美国节点）。熔断时除探测域名走 usProxy 外，其余全部走 deadProxy（无 DIRECT 回退）。</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>监测阈值</legend>
+        <div class="grid3">
+          <label>正常探测间隔（秒）<input type="number" name="probeIntervalSec" min="2" max="300"></label>
+          <label>熔断后探测间隔（秒）<input type="number" name="blockedProbeIntervalSec" min="2" max="300"></label>
+          <label>单次超时（毫秒）<input type="number" name="probeTimeoutMs" min="1000" max="15000"></label>
+          <label>连续失败触发熔断（次）<input type="number" name="failThreshold" min="1" max="20"></label>
+          <label>连续成功解除熔断（次）<input type="number" name="recoverThreshold" min="1" max="20"></label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" class="primary">保存并立即复检</button>
+        <button type="button" id="btnDefaults" class="ghost">恢复默认值</button>
+        <span id="saved" class="saved" hidden>已保存</span>
+      </div>
+    </form>
+
+    <section class="note">
+      <h2>配合说明</h2>
+      <ul>
+        <li>扩展只接管 Chrome 的代理；其它软件由 USG-TUN 虚拟网卡接管。</li>
+        <li>Chrome 只允许美国出口：中文网站同样经美国节点，不再拥有中国直连通道。</li>
+        <li>请在 Clash Verge 中关闭 TUN 与系统代理，并退出 Clash，否则会与本机 7890/7898 及直连路径冲突。</li>
+        <li>Chrome 策略建议：禁用 QUIC、关闭 DoH/内置异步 DNS、禁用非代理 UDP。可运行 <code>scripts/set-chrome-policy.ps1</code>，重启 Chrome 后生效。</li>
+        <li>扩展是浏览器层软熔断；核心退出、TUN 类旁路与已建立连接的瞬时泄漏，最终靠系统防火墙强杀兜底。</li>
+      </ul>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

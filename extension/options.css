@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #0b1220; color: #e5edf8; }
+body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; font-size: 14px; line-height: 1.55; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 28px 22px 48px; }
+header { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 20px; }
+.logo { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(145deg, #2563eb, #1d4ed8); font-weight: 800; font-size: 13px; }
+h1 { margin: 0; font-size: 21px; }
+header p { margin: 3px 0 0; color: #9bb0cc; font-size: 12.5px; max-width: 660px; }
+fieldset { border: 1px solid #22324d; border-radius: 12px; padding: 14px 16px 16px; margin: 0 0 14px; background: #101a2d; }
+legend { padding: 0 6px; color: #b9cdea; font-weight: 700; font-size: 12.5px; }
+label { display: block; color: #a9bdd8; font-size: 12px; margin-bottom: 10px; }
+input, textarea { width: 100%; margin-top: 4px; background: #0a1323; border: 1px solid #293b5a; color: #e8f1ff; border-radius: 8px; padding: 8px 10px; font: 12.5px/1.45 Consolas, "Cascadia Mono", monospace; outline: none; }
+input:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18); }
+textarea { resize: vertical; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 14px; }
+.actions { display: flex; align-items: center; gap: 10px; margin: 16px 0; }
+button { font-family: inherit; cursor: pointer; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 600; border: 1px solid transparent; }
+button.primary { background: #2563eb; color: #fff; }
+button.primary:hover { filter: brightness(1.08); }
+button.ghost { background: transparent; color: #b6c8e0; border-color: #2a3b59; }
+button.ghost:hover { background: rgba(37, 99, 235, 0.12); }
+.saved { color: #86efac; font-size: 12.5px; }
+.hint { margin: 0; color: #7f95b3; font-size: 11.5px; }
+.note { border: 1px solid #1d2b44; border-radius: 12px; padding: 12px 18px; background: #0e1728; color: #a9bdd8; font-size: 12.5px; }
+.note h2 { font-size: 13px; margin: 4px 0 8px; color: #cfe0f7; }
+.note ul { margin: 0; padding-left: 18px; }
+.note li { margin: 5px 0; }
+code { color: #bfdbfe; background: #0a1323; padding: 1px 5px; border-radius: 5px; }
+@media (max-width: 640px) { .grid3 { grid-template-columns: 1fr; } }

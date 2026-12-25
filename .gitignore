@@ -1,0 +1,26 @@
+# User-specific proxy credentials and runtime state
+xray/config.json
+xray/config.active.json
+xray/config.active.json.tmp
+tun/config.active.json
+tun/*.log
+tun/*.tmp
+ui/native-host/com.usguard.bridge.json
+logs/
+dist/
+release/
+*.log
+*.tmp
+*.pdb
+
+# Built artifacts (source is committed; binaries belong in Releases)
+ui/*.exe
+ui/*.dll
+runtime/*.exe
+runtime/*.dll
+runtime/*.dat
+runtime/*.log
+
+# Local settings
+.user-settings.json
+settings.json

@@ -1,0 +1,9 @@
+{
+  "name": "com.usguard.bridge",
+  "description": "US Guard desktop bridge (Chrome native messaging)",
+  "path": "__HOST_PATH__",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://ilmmepghbfddphilmmgaegeanabkmogg/"
+  ]
+}
