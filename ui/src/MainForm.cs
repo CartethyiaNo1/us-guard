@@ -245,7 +245,7 @@ namespace USGuard
             AddLabel(hero, "位置", 8f, FontStyle.Regular, UiTheme.Subtle, 214, 76, 200, 16);
             AddLabel(hero, "线路 RTT", 8f, FontStyle.Regular, UiTheme.Subtle, 430, 76, 100, 16);
             AddLabel(hero, "首连检测", 8f, FontStyle.Regular, UiTheme.Subtle, 542, 76, 116, 16);
-            AddLabel(hero, "当前代理", 8f, FontStyle.Regular, UiTheme.Subtle, 672, 76, 220, 16);
+            AddLabel(hero, "当前代理", 8f, FontStyle.Regular, UiTheme.Subtle, 660, 76, 240, 16);
 
             _ipValue = AddLabel(hero, "—", 13f, FontStyle.Bold, UiTheme.Text, 24, 91, 184, 27);
             _ipValue.Font = new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Point);
@@ -256,8 +256,8 @@ namespace USGuard
             _latencyValue.Font = new Font("Segoe UI", 12.5f, FontStyle.Bold, GraphicsUnit.Point);
 
             _nodeCombo = new ComboBox();
-            _nodeCombo.Location = new Point(672, 89);
-            _nodeCombo.Size = new Size(168, 28);
+            _nodeCombo.Location = new Point(660, 89);
+            _nodeCombo.Size = new Size(162, 28);
             _nodeCombo.DropDownStyle = ComboBoxStyle.DropDownList;
             _nodeCombo.FlatStyle = FlatStyle.Flat;
             _nodeCombo.BackColor = Color.FromArgb(18, 34, 55);
@@ -275,8 +275,8 @@ namespace USGuard
             _proxyButton = new Button();
             _proxyButton.Text = "自定义代理";
             _proxyButton.Font = UiTheme.Font(8.6f, FontStyle.Bold);
-            _proxyButton.Location = new Point(846, 88);
-            _proxyButton.Size = new Size(84, 29);
+            _proxyButton.Location = new Point(828, 88);
+            _proxyButton.Size = new Size(108, 29);
             _proxyButton.FlatStyle = FlatStyle.Flat;
             _proxyButton.FlatAppearance.BorderSize = 1;
             _proxyButton.FlatAppearance.BorderColor = Color.FromArgb(45, 70, 98);

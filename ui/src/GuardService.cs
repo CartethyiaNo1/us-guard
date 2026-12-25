@@ -703,6 +703,13 @@ namespace USGuard
             catch { return false; }
         }
 
+        private static bool IsUsefulCoreLog(string line)
+        {
+            if (String.IsNullOrEmpty(line)) return false;
+            string l = line.ToLowerInvariant();
+            return l.Contains("error") || l.Contains("warn") || l.Contains("fail") || l.Contains("fatal") || l.Contains("panic");
+        }
+
         private void StartXray(DateTime now)
         {
             try
@@ -717,11 +724,11 @@ namespace USGuard
                 p.StartInfo = psi;
                 p.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e)
                 {
-                    if (!String.IsNullOrEmpty(e.Data) && Interlocked.Increment(ref _xrayLogCount) <= 30) AddLog("xray: " + e.Data);
+                    if (IsUsefulCoreLog(e.Data) && Interlocked.Increment(ref _xrayLogCount) <= 30) AddLog("xray: " + e.Data);
                 };
                 p.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e)
                 {
-                    if (!String.IsNullOrEmpty(e.Data) && Interlocked.Increment(ref _xrayLogCount) <= 30) AddLog("xray: " + e.Data);
+                    if (IsUsefulCoreLog(e.Data) && Interlocked.Increment(ref _xrayLogCount) <= 30) AddLog("xray: " + e.Data);
                 };
                 p.Start();
                 p.BeginOutputReadLine();

@@ -4,6 +4,14 @@
 
 Windows 托盘控制台：把 Chrome 的美国出口、TUN 系统分流、Xray 与 sing-box 守护、自定义代理、开机自启和状态可见性收进一个界面。
 
+## 界面截图
+
+| 主界面 | 自定义代理 |
+|---|---|
+| ![US Guard 主界面](docs/images/main-window.png) | ![自定义代理窗口](docs/images/custom-proxy-dialog.png) |
+
+> 截图中的出口 IP 与节点名称为文档占位值（`203.0.113.10`、`Demo Exit · US`），不是真实代理信息；界面由真实运行的 US Guard Desktop 1.1.0 截取。
+
 ## 署名
 
 - **思路与产品方向：** [CartethyiaNo1](https://github.com/CartethyiaNo1)
@@ -141,6 +149,14 @@ US Guard 是本地代理编排客户端。请只使用你有权使用的上游�
 **English** · [简体中文（优先）](#us-guard-desktop--美国出口统一控制台)
 
 A Windows tray console that brings together a US-only Chrome exit, TUN routing for other apps, Xray/sing-box supervision, custom proxy upstreams, strong autostart and clear visibility of whether protection is on.
+
+## Screenshots
+
+| Main window | Custom proxy dialog |
+|---|---|
+| ![US Guard main window](docs/images/main-window.png) | ![Custom proxy dialog](docs/images/custom-proxy-dialog.png) |
+
+> The exit IP and node name in the screenshot are documentation placeholders (`203.0.113.10`, `Demo Exit · US`), not real proxy details. The screens were captured from the running US Guard Desktop 1.1.0.
 
 ## Credits
 
