@@ -57,7 +57,7 @@ $extTemplate = Get-Content -Raw -LiteralPath (Join-Path $Root 'ui\native-host\co
 $expectedOrigin = [string]$extTemplate.allowed_origins[0]
 if ($native -and (Test-Path -LiteralPath $native)) {
     try {
-        $nm = Get-Content -Raw -LiteralPath $native | ConvertFrom-Json
+        $nm = [System.IO.File]::ReadAllText($native, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
         $nativeOk = ($nm.name -eq 'com.usguard.bridge') -and ($nm.type -eq 'stdio') -and (Test-Path -LiteralPath $nm.path) -and ($nm.allowed_origins -contains $expectedOrigin)
         $nativeDetail = $nm.path
     } catch { $nativeDetail = $_.Exception.Message }
