@@ -2,6 +2,13 @@
 
 环境：Windows / Admin（Administrators），UAC `ConsentPromptBehaviorAdmin=0`，日期 2026-12-25。
 
+## 1.1.0 安全加固（2026-12-25 下午）
+
+- Chrome 硬锁定：删除“关闭 Chrome 美国代理后直连”的语义；TUN 的 `chrome.exe` 规则恒为 `xray-us-socks`，Chrome DNS 恒为 `dns-remote`，扩展始终 `setEnabled(true)`。设置文件里的旧 `ChromeProxyOn` / `ExtensionArmed=false` 会被归一化为强制启用。
+- 独立测试模式 `TestModeOn`：开启后 Xray 与 USG-TUN 全部停止，7890/7891/7892/7898 全部关闭，`USG-TUN` 适配器消失；扩展保持启用并连接。实测 Chrome 新标签页打开 `www.baidu.com` 与 `www.google.com/search?q=test` 均返回 `ERR_PROXY_CONNECTION_FAILED`；关闭测试模式并重启保护后，Chrome 刷新 Google 搜索页恢复正常，Xray/TUN 重新上线。
+- 测试模式依赖扩展已加载并连接：测试时通过 Chrome 扩展页重新加载未打包扩展，日志出现“扩展已连接 v0.3.0”；未连接时界面会显示等待连接，不应当作已受控状态。
+- 当前常规模式：TUN 总闸开、系统代理关、Chrome 硬锁定仅美国；Xray、sing-box、`USG-TUN`、扩展连接、出口检测全部正常。
+
 ## 1.1.0 新增验证（2026-12-25）
 
 | 检查 | 结果 |

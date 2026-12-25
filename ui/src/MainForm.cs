@@ -19,6 +19,7 @@ namespace USGuard
         private ContextMenuStrip _trayMenu;
         private ToolStripMenuItem _trayMasterItem;
         private ToolStripMenuItem _trayShowOnStartupItem;
+        private ToolStripMenuItem _trayTestItem;
 
         private RoundedPanel _phasePill;
         private Label _phasePillText;
@@ -33,8 +34,7 @@ namespace USGuard
 
         private ToggleSwitch _masterToggle;
         private ToggleSwitch _systemToggle;
-        private ToggleSwitch _chromeToggle;
-        private ToggleSwitch _extToggle;
+        private ToggleSwitch _testToggle;
         private Label _masterState;
         private Label _systemState;
         private Label _chromeState;
@@ -233,6 +233,27 @@ namespace USGuard
             _phasePillText.TextAlign = ContentAlignment.MiddleCenter;
             _phasePillText.UseMnemonic = false;
             _phasePill.Controls.Add(_phasePillText);
+
+            Label testLabel = new Label();
+            testLabel.Text = "测试模式";
+            testLabel.Font = UiTheme.Font(9f, FontStyle.Bold);
+            testLabel.ForeColor = UiTheme.Muted;
+            testLabel.BackColor = UiTheme.Bg;
+            testLabel.AutoSize = false;
+            testLabel.UseMnemonic = false;
+            testLabel.Location = new Point(614, 21);
+            testLabel.Size = new Size(112, 30);
+            testLabel.TextAlign = ContentAlignment.MiddleRight;
+            Controls.Add(testLabel);
+
+            _testToggle = new ToggleSwitch();
+            _testToggle.Location = new Point(734, 22);
+            _testToggle.CheckedChanged += delegate
+            {
+                _service.SetTestMode(_testToggle.Checked);
+                RefreshUi();
+            };
+            Controls.Add(_testToggle);
         }
 
         private void BuildHero()
@@ -303,7 +324,7 @@ namespace USGuard
             Controls.Add(section);
 
             Label hint = new Label();
-            hint.Text = "TUN 总闸是唯一总开关 · 子开关全部依赖它";
+            hint.Text = "TUN 总闸是唯一总开关 · Chrome 仅美国已强制锁定";
             hint.Font = UiTheme.Font(8.5f, FontStyle.Regular);
             hint.ForeColor = UiTheme.Subtle;
             hint.BackColor = UiTheme.Bg;
@@ -317,7 +338,7 @@ namespace USGuard
             RoundedPanel masterCard = NewCard(28, 244, 944, 66);
             masterCard.BackColor = Color.FromArgb(15, 28, 48);
             Label mt = AddLabel(masterCard, "TUN 总闸", 12.5f, FontStyle.Bold, UiTheme.Text, 22, 9, 180, 24);
-            AddLabel(masterCard, "唯一总开关 · 虚拟网卡 USG-TUN · 关闭后 Xray 与 TUN 一并停止，所有子代理失效", 8.8f, FontStyle.Regular, UiTheme.Muted, 22, 34, 720, 22);
+            AddLabel(masterCard, "唯一总开关 · 虚拟网卡 USG-TUN · 关闭后 Xray 与 TUN 停止；开启时 Chrome 永远只走美国，无直连", 8.8f, FontStyle.Regular, UiTheme.Muted, 22, 34, 760, 22);
             _masterState = AddLabel(masterCard, "已关闭", 9f, FontStyle.Bold, UiTheme.Subtle, 680, 19, 172, 24);
             _masterState.TextAlign = ContentAlignment.MiddleRight;
             _masterToggle = new ToggleSwitch();
@@ -329,50 +350,51 @@ namespace USGuard
             };
             masterCard.Controls.Add(_masterToggle);
 
-            // Three dependent cards
-            BuildSubCard(28, "系统代理", "其它软件经 TUN 转发：国外走美国，中国大陆站点直连。关闭后其它软件全部直连。", out _systemToggle, out _systemState, true);
-            BuildSubCard(342, "Google Chrome", "整个 Chrome 仅走美国出口，中文站点同样走美国。关闭后 Chrome 不接管。", out _chromeToggle, out _chromeState, false);
-            BuildSubCard(656, "扩展保护", "Chrome 代理的前提。连接 US Guard 扩展；关闭时 Chrome 代理自动关闭并置灰。", out _extToggle, out _extState, true);
+            // One optional switch; Chrome and extension protection are hard-locked.
+            BuildSubCard(28, "系统代理", "其它软件经 TUN：国外走美国、国内直连；关闭后其它软件直连。", out _systemToggle, out _systemState);
+            BuildLockedCard(342, "Chrome 仅美国", "强制锁定：TUN 总闸开着时，Chrome 只能走美国；美国通道断开即断网，不回落中国直连。", out _chromeState, "已锁定");
+            BuildLockedCard(656, "扩展保护", "双重保险：扩展断线时 TUN 仍强制美国；TUN 异常时扩展 PAC 拒绝直连。", out _extState, "强制启用");
 
             _systemToggle.CheckedChanged += delegate
             {
                 _service.SetSystemProxy(_systemToggle.Checked);
                 RefreshUi();
             };
-            _chromeToggle.CheckedChanged += delegate
-            {
-                _service.SetChromeProxy(_chromeToggle.Checked);
-                RefreshUi();
-            };
-            _extToggle.CheckedChanged += delegate
-            {
-                _service.SetExtensionArmed(_extToggle.Checked);
-                RefreshUi();
-            };
         }
 
-        private void BuildSubCard(int x, string title, string desc, out ToggleSwitch toggle, out Label state, bool stateAtBottom)
+        private void BuildSubCard(int x, string title, string desc, out ToggleSwitch toggle, out Label state)
         {
-            if (stateAtBottom)
-            {
-                RoundedPanel card = NewCard(x, 320, 300, 122);
-                AddLabel(card, title, 11.5f, FontStyle.Bold, UiTheme.Text, 18, 12, 190, 24);
-                AddLabel(card, desc, 8.6f, FontStyle.Regular, UiTheme.Muted, 18, 42, 264, 52);
-                state = AddLabel(card, "", 8.3f, FontStyle.Bold, UiTheme.Subtle, 18, 95, 268, 18);
-                toggle = new ToggleSwitch();
-                toggle.Location = new Point(230, 14);
-                card.Controls.Add(toggle);
-            }
-            else
-            {
-                RoundedPanel card = NewCard(x, 320, 300, 122);
-                AddLabel(card, title, 11.5f, FontStyle.Bold, UiTheme.Text, 18, 12, 190, 24);
-                AddLabel(card, desc, 8.6f, FontStyle.Regular, UiTheme.Muted, 18, 42, 264, 52);
-                state = AddLabel(card, "", 8.3f, FontStyle.Bold, UiTheme.Subtle, 18, 95, 268, 18);
-                toggle = new ToggleSwitch();
-                toggle.Location = new Point(230, 14);
-                card.Controls.Add(toggle);
-            }
+            RoundedPanel card = NewCard(x, 320, 300, 122);
+            AddLabel(card, title, 11.5f, FontStyle.Bold, UiTheme.Text, 18, 12, 190, 24);
+            AddLabel(card, desc, 8.4f, FontStyle.Regular, UiTheme.Muted, 18, 40, 264, 56);
+            state = AddLabel(card, "", 8.2f, FontStyle.Bold, UiTheme.Subtle, 18, 96, 268, 18);
+            toggle = new ToggleSwitch();
+            toggle.Location = new Point(230, 14);
+            card.Controls.Add(toggle);
+        }
+
+        private void BuildLockedCard(int x, string title, string desc, out Label state, string badgeText)
+        {
+            RoundedPanel card = NewCard(x, 320, 300, 122);
+            AddLabel(card, title, 11.5f, FontStyle.Bold, UiTheme.Text, 18, 12, 186, 24);
+            RoundedPanel badge = new RoundedPanel();
+            badge.Location = new Point(202, 14);
+            badge.Size = new Size(80, 22);
+            badge.Radius = 11;
+            badge.BackColor = Color.FromArgb(22, 48, 43);
+            badge.BorderColor = Color.FromArgb(35, 84, 70);
+            card.Controls.Add(badge);
+            Label badgeLabel = new Label();
+            badgeLabel.Dock = DockStyle.Fill;
+            badgeLabel.Text = badgeText;
+            badgeLabel.Font = UiTheme.Font(8f, FontStyle.Bold);
+            badgeLabel.ForeColor = UiTheme.Green;
+            badgeLabel.BackColor = Color.FromArgb(22, 48, 43);
+            badgeLabel.TextAlign = ContentAlignment.MiddleCenter;
+            badgeLabel.UseMnemonic = false;
+            badge.Controls.Add(badgeLabel);
+            AddLabel(card, desc, 8.4f, FontStyle.Regular, UiTheme.Muted, 18, 40, 264, 56);
+            state = AddLabel(card, "", 8.2f, FontStyle.Bold, UiTheme.Subtle, 18, 96, 268, 18);
         }
 
         private void BuildFooter()
@@ -449,6 +471,12 @@ namespace USGuard
             };
             ToolStripMenuItem probeItem = new ToolStripMenuItem("立即检测出口");
             probeItem.Click += delegate { _service.RequestProbe(); };
+            _trayTestItem = new ToolStripMenuItem("测试模式（代理停摆）");
+            _trayTestItem.Click += delegate
+            {
+                GuardSnapshot snap = _service.GetSnapshot();
+                _service.SetTestMode(!snap.Settings.TestModeOn);
+            };
             _trayShowOnStartupItem = new ToolStripMenuItem("开机时显示主窗口");
             _trayShowOnStartupItem.Click += delegate
             {
@@ -460,6 +488,7 @@ namespace USGuard
             _trayMenu.Items.Add(showItem);
             _trayMenu.Items.Add(_trayMasterItem);
             _trayMenu.Items.Add(probeItem);
+            _trayMenu.Items.Add(_trayTestItem);
             _trayMenu.Items.Add(_trayShowOnStartupItem);
             _trayMenu.Items.Add(new ToolStripSeparator());
             _trayMenu.Items.Add(exitItem);
@@ -467,6 +496,8 @@ namespace USGuard
             {
                 GuardSnapshot snap = _service.GetSnapshot();
                 _trayMasterItem.Text = snap.Settings.MasterOn ? "关闭保护（TUN 总闸）" : "开启保护（TUN 总闸）";
+                _trayMasterItem.Enabled = !snap.Settings.TestModeOn;
+                _trayTestItem.Checked = snap.Settings.TestModeOn;
                 _trayShowOnStartupItem.Checked = snap.Settings.ShowOnStartup;
             };
 
@@ -555,18 +586,17 @@ namespace USGuard
             catch { return; }
 
             bool master = s.Settings.MasterOn;
+            bool testMode = s.Settings.TestModeOn;
             _masterToggle.SetCheckedSilent(master);
-            _systemToggle.Enabled = master;
+            _masterToggle.Enabled = !testMode;
+            _systemToggle.Enabled = master && !testMode;
             _systemToggle.SetCheckedSilent(master && s.Settings.SystemProxyOn);
-            _extToggle.Enabled = master;
-            _extToggle.SetCheckedSilent(master && s.Settings.ExtensionArmed);
-            _chromeToggle.Enabled = master && s.Settings.ExtensionArmed;
-            _chromeToggle.SetCheckedSilent(master && s.Settings.ExtensionArmed && s.Settings.ChromeProxyOn);
+            _testToggle.SetCheckedSilent(testMode);
             SyncNodeCombo(s);
 
             _phaseTitle.Text = s.PhaseTitle;
             _phaseDetail.Text = s.PhaseDetail;
-            _phaseDetail.ForeColor = s.Phase == "error" ? UiTheme.Red : UiTheme.Muted;
+            _phaseDetail.ForeColor = s.Phase == "error" ? UiTheme.Red : (testMode ? UiTheme.Amber : UiTheme.Muted);
 
             Color phaseColor;
             string pillText;
@@ -574,6 +604,7 @@ namespace USGuard
             switch (s.Phase)
             {
                 case "protected": phaseColor = UiTheme.Green; pillText = "美国在线"; break;
+                case "test": phaseColor = UiTheme.Amber; pillText = "测试模式"; break;
                 case "degraded": phaseColor = UiTheme.Amber; pillText = "出口待验证"; break;
                 case "error": phaseColor = UiTheme.Red; pillText = "保护异常"; pillTextColor = Color.White; break;
                 case "idle": phaseColor = UiTheme.Accent; pillText = "TUN 待命"; break;
@@ -591,7 +622,7 @@ namespace USGuard
                 try { _tray.Icon = AppIcon.CreateStatusIcon(32, phaseColor); } catch { }
             }
 
-            if (!master)
+            if (!master || testMode)
             {
                 _ipValue.Text = "—";
                 _locValue.Text = "—";
@@ -646,83 +677,74 @@ namespace USGuard
                 _systemState.ForeColor = UiTheme.Amber;
             }
 
-            if (!master)
+            if (testMode)
+            {
+                _chromeState.Text = "测试模式 · Chrome 强制断网（无直连）";
+                _chromeState.ForeColor = UiTheme.Amber;
+            }
+            else if (!master)
             {
                 _chromeState.Text = "等待 TUN 总闸";
                 _chromeState.ForeColor = UiTheme.Subtle;
             }
-            else if (!s.Settings.ExtensionArmed)
+            else if (s.TunReady)
             {
-                _chromeState.Text = "前提已关闭 · 不可用";
-                _chromeState.ForeColor = UiTheme.Subtle;
-            }
-            else if (!s.Settings.ChromeProxyOn)
-            {
-                _chromeState.Text = "已关闭 · Chrome 不接管";
-                _chromeState.ForeColor = UiTheme.Muted;
-            }
-            else if (s.ExtensionConnected && s.ExtensionHealthy)
-            {
-                _chromeState.Text = "已生效 · 整个 Chrome 仅美国";
+                _chromeState.Text = "强制锁定 · 无中国直连路径";
                 _chromeState.ForeColor = UiTheme.Green;
-            }
-            else if (!s.ExtensionConnected)
-            {
-                _chromeState.Text = "TUN 已强制美国 · 等待扩展连接";
-                _chromeState.ForeColor = UiTheme.Amber;
-            }
-            else if (s.PendingExtCommand)
-            {
-                _chromeState.Text = "正在同步扩展保护…";
-                _chromeState.ForeColor = UiTheme.Amber;
             }
             else
             {
-                _chromeState.Text = "TUN 已强制美国 · 扩展待命";
+                _chromeState.Text = "强制锁定 · 通道异常时直接断网";
                 _chromeState.ForeColor = UiTheme.Amber;
             }
 
-            if (!master)
+            if (testMode)
+            {
+                _extState.Text = s.ExtensionConnected
+                    ? "已连接 v" + s.ExtensionVersion + " · 断网锁定中"
+                    : "强制启用 · 等待扩展连接（Chrome 断网）";
+                _extState.ForeColor = UiTheme.Amber;
+            }
+            else if (!master)
             {
                 _extState.Text = "等待 TUN 总闸";
                 _extState.ForeColor = UiTheme.Subtle;
             }
-            else if (!s.Settings.ExtensionArmed)
-            {
-                _extState.Text = "已关闭";
-                _extState.ForeColor = UiTheme.Muted;
-            }
             else if (!s.ExtensionConnected)
             {
-                _extState.Text = "未连接 · 请在 Chrome 加载扩展";
+                _extState.Text = "强制启用 · 扩展未连接（TUN 仍强制美国）";
                 _extState.ForeColor = UiTheme.Amber;
             }
             else if (s.ExtensionHealthy)
             {
-                _extState.Text = "已连接 v" + s.ExtensionVersion + " · 保护中";
+                _extState.Text = "已连接 v" + s.ExtensionVersion + " · 双重锁定";
                 _extState.ForeColor = UiTheme.Green;
             }
-            else if (s.Settings.ChromeProxyOn && s.PendingExtCommand)
+            else if (s.PendingExtCommand)
             {
-                _extState.Text = "已连接 v" + s.ExtensionVersion + " · 正在启用…";
+                _extState.Text = "已连接 v" + s.ExtensionVersion + " · 正在同步锁定…";
                 _extState.ForeColor = UiTheme.Amber;
             }
             else
             {
-                _extState.Text = "已连接 v" + s.ExtensionVersion + " · 待命";
-                _extState.ForeColor = UiTheme.Muted;
+                _extState.Text = "已连接 v" + s.ExtensionVersion + " · 锁定生效";
+                _extState.ForeColor = UiTheme.Amber;
             }
 
-            _diagXray.Text = "●  Xray  " + (s.XrayReady ? "运行中" : (master ? (String.IsNullOrEmpty(s.LastError) ? "启动中" : "异常") : "已停止"));
-            _diagXray.ForeColor = s.XrayReady ? UiTheme.Green : (master ? UiTheme.Amber : UiTheme.Subtle);
-            _diagTun.Text = "●  USG-TUN  " + (s.TunReady ? "在线" : (s.TunProcessAlive ? "启动中" : (master ? "未就绪" : "已停止")));
-            _diagTun.ForeColor = s.TunReady ? UiTheme.Green : (master ? UiTheme.Amber : UiTheme.Subtle);
-            if (!s.Settings.ExtensionArmed) _diagExt.Text = "●  扩展  已停用";
-            else if (s.ExtensionConnected) _diagExt.Text = "●  扩展  已连接 v" + s.ExtensionVersion;
-            else _diagExt.Text = "●  扩展  未连接";
-            _diagExt.ForeColor = s.ExtensionConnected && s.ExtensionHealthy ? UiTheme.Green : (s.Settings.ExtensionArmed && master ? UiTheme.Amber : UiTheme.Subtle);
+            _diagXray.Text = "●  Xray  " + (testMode ? "已停摆" : (s.XrayReady ? "运行中" : (master ? (String.IsNullOrEmpty(s.LastError) ? "启动中" : "异常") : "已停止")));
+            _diagXray.ForeColor = testMode ? UiTheme.Amber : (s.XrayReady ? UiTheme.Green : (master ? UiTheme.Amber : UiTheme.Subtle));
+            _diagTun.Text = "●  USG-TUN  " + (testMode ? "已停摆" : (s.TunReady ? "在线" : (s.TunProcessAlive ? "启动中" : (master ? "未就绪" : "已停止"))));
+            _diagTun.ForeColor = testMode ? UiTheme.Amber : (s.TunReady ? UiTheme.Green : (master ? UiTheme.Amber : UiTheme.Subtle));
+            if (s.ExtensionConnected) _diagExt.Text = "●  扩展  已连接 v" + s.ExtensionVersion + (testMode ? " · 断网锁定" : "");
+            else _diagExt.Text = "●  扩展  " + (testMode ? "等待连接" : "未连接");
+            _diagExt.ForeColor = s.ExtensionConnected && (s.ExtensionHealthy || testMode) ? (testMode ? UiTheme.Amber : UiTheme.Green) : UiTheme.Amber;
 
-            if (!String.IsNullOrEmpty(s.LastError))
+            if (testMode)
+            {
+                _footerNote.Text = "测试模式：Xray 与 USG-TUN 已停摆；Chrome 扩展保持启用并锁定断网，关闭测试开关恢复";
+                _footerNote.ForeColor = UiTheme.Amber;
+            }
+            else if (!String.IsNullOrEmpty(s.LastError))
             {
                 _footerNote.Text = "错误：" + s.LastError;
                 _footerNote.ForeColor = UiTheme.Red;
@@ -744,7 +766,7 @@ namespace USGuard
                 _footerNote.ForeColor = UiTheme.Subtle;
             }
 
-            bool canProbe = master && s.XrayReady && s.TunReady;
+            bool canProbe = master && !testMode && s.XrayReady && s.TunReady;
             if (canProbe && !_probeButton.Enabled && _probeButton.Text != "立即检测")
             {
                 _probeButton.Enabled = true;
@@ -781,7 +803,8 @@ namespace USGuard
             if (_tray != null)
             {
                 string trayText = "US Guard";
-                if (!master) trayText = "US Guard · 已关闭";
+                if (testMode) trayText = "US Guard · 测试模式（断网）";
+                else if (!master) trayText = "US Guard · 已关闭";
                 else if (s.Phase == "protected") trayText = "US Guard · 美国保护中";
                 else if (s.Phase == "degraded") trayText = "US Guard · 出口待验证";
                 else if (s.Phase == "error") trayText = "US Guard · 保护异常";

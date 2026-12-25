@@ -43,6 +43,8 @@ namespace USGuard
         private string _appliedProfileId;
         private string _lastError;
         private bool _wasMaster;
+        private bool _inTestMode;
+        private bool _forceExtSync;
         private int _xrayRestarts;
         private int _tunRestarts;
 
@@ -99,10 +101,7 @@ namespace USGuard
             string warning;
             _settings = _store.Load(out warning);
             LoadDefaultUpstream();
-            if (!File.Exists(_paths.SettingsFile))
-            {
-                try { _store.Save(_settings); } catch { }
-            }
+            try { _store.Save(_settings); } catch { }
             AddLog("US Guard 桌面端启动 v1.1.0");
             if (!String.IsNullOrEmpty(warning)) AddLog(warning);
             _bridge.Start();
@@ -144,26 +143,25 @@ namespace USGuard
 
         public void SetChromeProxy(bool on)
         {
-            lock (_gate)
-            {
-                if (!_settings.MasterOn || !_settings.ExtensionArmed || _settings.ChromeProxyOn == on) return;
-                _settings.ChromeProxyOn = on;
-                SaveSettingsLocked();
-            }
-            AddLog(on ? "操作：开启 Chrome 美国保护" : "操作：关闭 Chrome 美国保护");
+            if (!on) AddLog("Chrome 仅美国已强制锁定，忽略关闭请求");
             _wake.Set();
         }
 
         public void SetExtensionArmed(bool on)
         {
+            if (!on) AddLog("扩展保护已强制启用，忽略关闭请求");
+            _wake.Set();
+        }
+
+        public void SetTestMode(bool on)
+        {
             lock (_gate)
             {
-                if (_settings.ExtensionArmed == on) return;
-                _settings.ExtensionArmed = on;
-                if (!on) _settings.ChromeProxyOn = false;
+                if (_settings.TestModeOn == on) return;
+                _settings.TestModeOn = on;
                 SaveSettingsLocked();
             }
-            AddLog(on ? "操作：启用扩展保护（Chrome 代理前提已解锁）" : "操作：关闭扩展保护（Chrome 代理随之关闭）");
+            AddLog(on ? "操作：开启测试模式（代理全部停摆，Chrome 扩展锁定断网）" : "操作：关闭测试模式，恢复原保护状态");
             _wake.Set();
         }
 
@@ -501,6 +499,39 @@ namespace USGuard
             AppSettings s;
             lock (_gate) s = _settings.Clone();
 
+            if (s.TestModeOn)
+            {
+                bool entered;
+                lock (_gate)
+                {
+                    entered = !_inTestMode;
+                    _inTestMode = true;
+                    _wasMaster = false;
+                }
+                if (entered) AddLog("测试模式开启：停止 Xray 与 USG-TUN；扩展保持启用并锁定 Chrome 断网");
+                StopTunInternal(false);
+                StopXrayInternal(false);
+                lock (_gate)
+                {
+                    _xrayReady = false;
+                    _tunReady = false;
+                    _appliedVariant = null;
+                    _appliedProfileId = null;
+                    _lastError = null;
+                    ResetProbeLocked();
+                }
+                ReconcileExtension(true);
+                return;
+            }
+            bool exitedTest;
+            lock (_gate)
+            {
+                exitedTest = _inTestMode;
+                _inTestMode = false;
+                if (exitedTest) _forceExtSync = true;
+            }
+            if (exitedTest) AddLog("测试模式关闭：恢复原有保护状态");
+
             if (!s.MasterOn)
             {
                 bool transition;
@@ -595,7 +626,7 @@ namespace USGuard
             lock (_gate) xrayNow = _xrayReady;
             if (xrayNow)
             {
-                bool chromeOn = s.ExtensionArmed && s.ChromeProxyOn;
+                bool chromeOn = true; // Chrome is hard-locked to the US-only exit
                 string desired = TunConfigBuilder.VariantKey(s.SystemProxyOn, chromeOn);
                 string applied;
                 lock (_gate) applied = _appliedVariant;
@@ -625,7 +656,7 @@ namespace USGuard
                 EnsureTun(DateTime.UtcNow, s);
             }
 
-            ReconcileExtension(s.ExtensionArmed && s.ChromeProxyOn);
+            ReconcileExtension(true);
         }
 
         private static string DescribeVariant(bool systemOn, bool chromeOn)
@@ -1192,11 +1223,13 @@ namespace USGuard
         {
             BridgeClient client;
             bool connected, known, enabled;
+            bool force;
             string pendingId;
             DateTime pendingAt, lastSend;
             DateTime now = DateTime.UtcNow;
             lock (_gate)
             {
+                force = _forceExtSync;
                 connected = _extConnected;
                 known = _extStatusKnown;
                 enabled = _extEnabled;
@@ -1223,7 +1256,7 @@ namespace USGuard
                 }
                 AddLog("扩展命令超时，重试");
             }
-            if (enabled == desiredEnabled) return;
+            if (enabled == desiredEnabled && !force) return;
             if (now - lastSend < TimeSpan.FromMilliseconds(900)) return;
 
             string id = Guid.NewGuid().ToString("N").Substring(0, 10);
@@ -1238,6 +1271,7 @@ namespace USGuard
                 _extPendingEnabled = desiredEnabled;
                 _extPendingAt = now;
                 _lastExtSendAt = now;
+                _forceExtSync = false;
             }
             _bridge.Broadcast(cmd.ToString(Formatting.None));
             AddLog(desiredEnabled ? "通知扩展：启用 Chrome 美国保护" : "通知扩展：暂停 Chrome 代理（保持桥接待命）");
@@ -1255,12 +1289,19 @@ namespace USGuard
                 bool tunAlive = IsAlive(_tun);
                 bool adapter = tunAlive && AdapterUp();
                 bool tunnelReady = xrayAlive && tunAlive && adapter;
-                bool sysEff = s.MasterOn && s.SystemProxyOn;
-                bool chromeEff = s.MasterOn && s.ExtensionArmed && s.ChromeProxyOn;
+                bool testMode = s.TestModeOn;
+                bool sysEff = s.MasterOn && !testMode && s.SystemProxyOn;
+                bool chromeEff = s.MasterOn && !testMode;
                 bool anySub = sysEff || chromeEff;
 
                 string phase, title, detail;
-                if (!s.MasterOn)
+                if (testMode)
+                {
+                    phase = "test";
+                    title = "测试模式 · 代理已停摆";
+                    detail = "Xray 与 USG-TUN 已停止；扩展保持启用，Chrome 锁定断网（无中国直连）";
+                }
+                else if (!s.MasterOn)
                 {
                     phase = "off";
                     title = "保护已关闭";
@@ -1291,7 +1332,7 @@ namespace USGuard
                 {
                     phase = "protected";
                     title = "美国出口保护中";
-                    string chromeText = chromeEff ? "Chrome 仅走美国出口" : "Chrome 未接管";
+                    string chromeText = "Chrome 强制仅美国出口（无直连）";
                     string sysText = sysEff ? "其它软件经 TUN（国外美国 / 国内直连）" : "其它软件直连";
                     detail = chromeText + " · " + sysText;
                 }
@@ -1336,7 +1377,7 @@ namespace USGuard
                 snap.LastProbeAt = _lastProbeAt;
                 snap.ProbeSource = _probeSource;
                 snap.LastError = _lastError;
-                snap.Starting = s.MasterOn && !tunnelReady && String.IsNullOrEmpty(_lastError);
+                snap.Starting = s.MasterOn && !testMode && !tunnelReady && String.IsNullOrEmpty(_lastError);
                 snap.PendingExtCommand = !String.IsNullOrEmpty(_extPendingId);
                 snap.RttMs = _rttMs;
                 snap.RttError = _rttError;

@@ -24,7 +24,7 @@ USGuard.exe (WinForms 托盘 + 控制器)
 - `ProxyParser` 支持：`host:port`、`host:port:user:pass`、`user:pass@host:port`、`http://`、`https://`、`socks5://`、`socks5h://`、`vless://`、`vmess://`、`trojan://`、`ss://`（无 plugin 的 SIP002）。
 - `XrayConfigBuilder` 读取 `xray/config.json` 作为模板，保留全部入站与路由规则，只替换 `tag=us-vless` 的上游 outbound，写入 `xray/config.active.json`。默认节点即模板原配置。
 - 自定义协议：HTTP/HTTPS、SOCKS5、VLESS（含 Reality/TLS，tcp/ws/grpc/http）、VMess、Trojan、Shadowsocks。支持的字段来自分享链接 query 或 VMess Base64 JSON。
-- 切换节点：控制器停止 TUN 与 Xray，重写 Xray 配置，重置探测结果，启动 Xray，再按当前「系统代理 × Chrome 代理」重写 TUN 配置并重启 TUN。
+- 切换节点：控制器停止 TUN 与 Xray，重写 Xray 配置，重置探测结果，启动 Xray，再按当前「系统代理」状态（Chrome 恒为强制美国）重写 TUN 配置并重启 TUN。
 - 自定义服务器是域名时，解析 IPv4 并加入 TUN `route_exclude_address`（`/32`），防止 Xray/桌面端的上游连接被 TUN 绕回；本机回环地址与默认美国 VPS 本来就在排除列表。
 - 探测：默认节点继续要求出口 IP 精确等于 `YOUR_SERVER_IP` 且国家为 US；自定义节点不限定具体 IP，但必须确认国家为 `US`，否则状态为“出口待验证 / 出口国家 XX，不是美国”。这样非美国节点也能工作，但界面会明确提示。
 
@@ -38,23 +38,21 @@ USGuard.exe (WinForms 托盘 + 控制器)
 
 | 开关 | 存储字段 | 生效条件 | 行为 |
 |---|---|---|---|
-| TUN 总闸 | `MasterOn` | 唯一总开关 | 关：停止 USG-TUN 与 Xray，子开关全部显示为关并置灰，通知扩展暂停。开：按子开关恢复路由，启动 Xray + TUN |
-| 系统代理 | `SystemProxyOn` | `MasterOn && SystemProxyOn` | 开：其它软件经 TUN，国外 → `xray-socks`(7891)，GeoSite-CN / GeoIP-CN → 直连；关：其它软件经 TUN 直连，TUN 仍保留以满足 Chrome 规则 |
-| 扩展保护 | `ExtensionArmed` | `MasterOn && ExtensionArmed` | 扩展开关是 Chrome 代理的前提。关闭时强制 `ChromeProxyOn=false`，Chrome 开关置灰；连接可保持用于状态回传 |
-| Google Chrome | `ChromeProxyOn` | `MasterOn && ExtensionArmed && ChromeProxyOn` | 开：TUN `chrome.exe → xray-us-socks`(7892)，DNS 走 `dns-remote`；同时通知扩展 `setEnabled(true)`，扩展 PAC 把 Chrome 全量送到 7898（US-only）。关：TUN `chrome.exe → direct`，扩展 `setEnabled(false)` 清代理 |
+| TUN 总闸 | `MasterOn` | 唯一总开关（测试模式除外） | 关：停止 USG-TUN 与 Xray，通知扩展暂停，Chrome 回到普通直连。开：启动 Xray + TUN，Chrome 硬锁定仅美国 |
+| 系统代理 | `SystemProxyOn` | `MasterOn && !TestModeOn && SystemProxyOn` | 开：其它软件经 TUN，国外 → `xray-socks`(7891)，GeoSite-CN / GeoIP-CN → 直连；关：其它软件直连 |
+| Chrome / 扩展保护 | `ChromeProxyOn` / `ExtensionArmed` | 已废弃为“强制 true”；不提供关闭开关 | TUN 中 `chrome.exe → xray-us-socks`(7892)，Chrome DNS → `dns-remote`；同时始终通知扩展 `setEnabled(true)`，PAC 把 Chrome 全量送到 7898（US-only）。Xray 断开时 Chrome 命中死 7892 且扩展命中死 7898，fail-closed，绝不回落中国直连 |
+| 测试模式 | `TestModeOn` | **独立于总闸与系统代理** | 开：停止 Xray 与 USG-TUN，扩展保持启用（PAC 仍指向停摆的 7898）→ Chrome 访问任何网站都 `ERR_PROXY_CONNECTION_FAILED`，其它软件直连；关闭：按原总闸/系统代理状态恢复 |
 
-总闸关闭时子开关的“期望值”保留在设置中，界面显示为关/灰；总闸重新打开后恢复之前的系统/Chrome/扩展选择。关闭扩展保护会把 `ChromeProxyOn` 持久化为 false，之后需要重新点 Chrome 代理。
+Chrome 不再存在“关闭美国代理后直连”的开关。新增的 `TestModeOn` 只用于验证“代理停摆时 Chrome 仍 fail-closed”，不会为 Chrome 提供中国直连路径；验证时 Chrome 必须已加载并连接扩展。
 
-## 3. TUN 四组合（`TunConfigBuilder`）
+## 3. TUN 路由（`TunConfigBuilder`）
 
-| 系统代理 | Chrome | `chrome.exe` 路由 | Chrome DNS | 最终路由 | 用途 |
-|---|---|---|---|---|---|
-| 开 | 开 | `xray-us-socks` | `dns-remote` | `xray-socks`（CN 直连） | 默认全开 |
-| 关 | 开 | `xray-us-socks` | `dns-remote` | `direct` | 只让 Chrome 走美国 |
-| 开 | 关 | `direct` | `dns-local` | `xray-socks`（CN 直连） | Chrome 不接管，其它软件走 TUN |
-| 关 | 关 | `direct` | `dns-local` | `direct` | TUN 待命，不接管任何东西 |
+| 系统代理 | Chrome | `chrome.exe` 路由 | Chrome DNS | 最终路由 |
+|---|---|---|---|---|
+| 开 | 强制开 | `xray-us-socks` | `dns-remote` | `xray-socks`（CN 直连） |
+| 关 | 强制开 | `xray-us-socks` | `dns-remote` | `direct`（其它软件直连） |
 
-共同规则（顺序固定）：`sniff` → `protocol dns → hijack-dns` → chrome 规则 → `xray.exe/sing-box.exe → direct` → `ip_is_private → direct` →（系统代理开时）geosite-cn/geoip-cn direct → 最终规则。TUN `route_exclude_address` 保留 VPS IP 与 `172.19.0.0/30`。生成的 `tun/config.active.json` 用官方 `sing-box check` 预验证过四种组合（全部 EXIT 0）。
+共同规则（顺序固定）：`sniff` → `protocol dns → hijack-dns` → chrome 规则 → `xray.exe/sing-box.exe → direct` → `ip_is_private → direct` →（系统代理开时）geosite-cn/geoip-cn direct → 最终规则。TUN `route_exclude_address` 保留 172.19.0.0/30，运行时还会追加当前代理服务器的 IPv4 地址。`chrome.exe` 规则在任何情况下都不会写成 `direct`。
 
 ## 4. 进程守护与出口探测
 

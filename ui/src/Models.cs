@@ -43,6 +43,7 @@ namespace USGuard
         public bool SystemProxyOn { get; set; }
         public bool ChromeProxyOn { get; set; }
         public bool ExtensionArmed { get; set; }
+        public bool TestModeOn { get; set; }
         public string ExpectedIp { get; set; }
         public string NodeName { get; set; }
         public string LocationLabel { get; set; }
@@ -59,6 +60,7 @@ namespace USGuard
             SystemProxyOn = true;
             ChromeProxyOn = true;
             ExtensionArmed = true;
+            TestModeOn = false;
             ExpectedIp = "";
             NodeName = "默认美国节点";
             LocationLabel = "United States";
@@ -93,6 +95,11 @@ namespace USGuard
             if (ProbeIntervalSec < 5 || ProbeIntervalSec > 300) ProbeIntervalSec = 20;
             if (ProbeTimeoutMs < 1000 || ProbeTimeoutMs > 15000) ProbeTimeoutMs = 5000;
             if (CustomProxies == null) CustomProxies = new List<ProxyProfile>();
+            // Chrome/extension protection is a hard lock, not a user-switchable
+            // bypass. Only the independent TestModeOn switch can simulate an
+            // upstream outage while keeping Chrome fail-closed.
+            ChromeProxyOn = true;
+            ExtensionArmed = true;
             if (String.IsNullOrEmpty(ActiveProfileId)) ActiveProfileId = "default";
             bool activeExists = ActiveProfileId == "default";
             for (int i = 0; i < CustomProxies.Count; i++)

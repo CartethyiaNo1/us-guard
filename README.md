@@ -24,10 +24,11 @@ Windows 托盘控制台：把 Chrome 的美国出口、TUN 系统分流、Xray �
 
 | 功能 | 说明 |
 |---|---|
-| TUN 总闸 | 一键启停 `USG-TUN` 与 Xray；关闭后所有子开关失效并置灰 |
+| TUN 总闸 | 一键启停 `USG-TUN` 与 Xray；开启时 Chrome 硬锁定仅美国；关闭后 Chrome 与其它软件都不接管 |
 | 系统代理 | 其它软件经 TUN 转发：国外走上游，国内站点可保持直连；关闭后其它软件直连 |
-| Chrome 仅美国出口 | Chrome 通过 TUN 进程规则和 MV3 扩展 PAC 双重送入美国出口 |
-| 扩展联动 | Chrome 代理以扩展开启为前提；桌面端通过 Native Messaging 控制扩展暂停/恢复 |
+| Chrome 仅美国出口 | **硬锁定**：只要 TUN 总闸开着，Chrome 永远只能走美国出口；美国通道断开即断网，不回落中国直连 |
+| 扩展保护 | 随 TUN 总闸强制启用，没有关闭 Chrome 直连的开关；扩展断线时 TUN 仍强制美国，TUN 异常时扩展 PAC 拒绝直连 |
+| 测试模式 | **独立开关**：开启后 Xray 与 TUN 全部停摆，其它软件直连；扩展保持启用并锁定 Chrome 断网，用来验证美国代理停摆时 Chrome 仍 fail-closed |
 | 自定义代理 | 支持 HTTP / HTTPS / SOCKS5 / SOCKS5H 常见写法，以及 VLESS / VMess / Trojan / Shadowsocks 分享链接 |
 | 双延迟指标 | **线路 RTT**：到当前代理服务器的 TCP 握手耗时；**首连检测**：经代理完整访问 HTTPS 接口的耗时 |
 | 强自启 | 登录计划任务 + 每分钟看门狗 + HKCU Run 兜底 + 进程内 Xray/TUN 守护；单实例运行 |
@@ -103,6 +104,15 @@ vless://...    vmess://...    trojan://...    ss://...
 - `ShowOnStartup` 默认 `true`：自启后直接显示主窗口；托盘右键 **开机时显示主窗口** 可关闭，关闭后只驻留托盘并在首次状态就绪时弹气泡。
 - 托盘图标颜色：绿色=保护中，黄色=启动/待验证，红色=异常，灰色=关闭，蓝色=待命。只允许一个常驻实例。
 
+## 测试模式（独立开关）
+
+主界面右上角的 **测试模式** 开关，或托盘右键 **测试模式（代理停摆）**。
+
+- **独立于** TUN 总闸、系统代理、节点选择：开启测试模式不会改写这些设置，只临时覆盖运行时；关闭后按原设置恢复。
+- **开启时：** 停止 Xray 与 `USG-TUN`（7890 / 7891 / 7892 / 7898 全部关闭）；扩展保持启用，PAC 仍指向已停摆的 7898，因此 Chrome 访问 Google、百度等任何网站都会报 `ERR_PROXY_CONNECTION_FAILED`；其它软件按无代理网络直连。主界面显示“测试模式 · 代理已停摆”。
+- **关闭时：** 按原 TUN 总闸与系统代理状态恢复；Xray/TUN 重建，扩展强制重新启用；出口探测恢复后 Chrome 回到美国出口。
+- **验证前提：** 先在 Chrome 中加载扩展并确认界面显示“扩展 已连接”。扩展未加载/未连接时界面会显示“等待扩展连接”，此时不能把 Chrome 当作已受控状态；测试模式用于验证代理停摆时的扩展 fail-closed 行为。
+
 ## 日志与设置
 
 - 设置：`%LOCALAPPDATA%\USGuard\settings.json`
@@ -172,8 +182,9 @@ The original concept — a single US-exit control console with a TUN master swit
 |---|---|
 | TUN master switch | Starts/stops `USG-TUN` and Xray together; sub-switches are disabled and greyed out when the master is off |
 | System proxy | Other apps use the TUN: foreign traffic goes through the upstream; CN sites can remain direct |
-| Chrome-only US exit | Chrome reaches the US-only Xray inbound through both TUN process rules and the MV3 extension PAC |
-| Extension interlock | Chrome protection requires the extension; the desktop app pauses/resumes it over Native Messaging |
+| Chrome-only US exit | **Hard lock**: while the TUN master is on, Chrome can only use the US exit; if the US path drops, Chrome is offline and never falls back to a China direct route |
+| Extension protection | Forced on with the TUN master; there is no switch that unlocks direct Chrome traffic. If the extension disconnects, TUN still forces the US path; if TUN fails, the extension PAC still refuses direct traffic |
+| Test mode | **Independent switch**: stops Xray and TUN completely while keeping the extension enabled and fail-closed, proving Chrome stays offline when the upstream is down |
 | Custom proxy | HTTP / HTTPS / SOCKS5 / SOCKS5H forms plus VLESS / VMess / Trojan / Shadowsocks share links |
 | Two latency numbers | **Line RTT**: direct TCP handshake to the current upstream; **First-connect probe**: full HTTPS request through the proxy |
 | Strong autostart | Logon scheduled task, one-minute watchdog, HKCU Run fallback and in-process Xray/TUN supervision; single instance |
@@ -242,6 +253,15 @@ A speed-test app showing 200–400 ms is normally reporting TCP/ICMP RTT. Reusin
 - Fallback: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\USGuard` runs `runtime/start-ui-fallback.vbs`, which only elevates if `USGuard.exe` is absent.
 - `ShowOnStartup` defaults to `true`. Toggle it from the tray menu **开机时显示主窗口**; when off, the app stays in the tray and shows one balloon notification after the first status arrives.
 - Tray colours: green protected, amber starting/degraded, red error, grey off, blue idle. Only one resident instance is allowed.
+
+## Test mode (independent switch)
+
+Use the **测试模式** toggle in the top-right of the main window, or **测试模式（代理停摆）** in the tray menu.
+
+- Independent of the TUN master, system proxy and node selector: entering test mode does not modify their saved values and only overrides runtime behaviour; leaving it restores them.
+- **When on:** Xray and `USG-TUN` are stopped (ports 7890 / 7891 / 7892 / 7898 closed). The extension stays enabled, and its PAC still points at the stopped 7898 port, so Chrome shows `ERR_PROXY_CONNECTION_FAILED` for Google, Baidu and any other website. Other apps behave like a machine with no proxy. The window shows “测试模式 · 代理已停摆”.
+- **When off:** the previous TUN master and system-proxy state is restored; Xray/TUN are rebuilt and the extension is force-enabled again. Chrome returns to the US exit after the probe recovers.
+- **Prerequisite:** load the extension in Chrome and confirm the app shows “扩展 已连接”. If the extension is absent or disconnected, the app shows a waiting state and Chrome is not considered controlled. Test mode verifies fail-closed behaviour when the proxy upstream is down; it does not provide a China direct route for a controlled Chrome instance.
 
 ## Logs and settings
 
