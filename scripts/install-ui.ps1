@@ -40,6 +40,11 @@ try {
         Write-Log '已创建 xray\config.json（来自占位模板，请填入自己的代理信息，或之后在界面里添加自定义代理）'
     }
     Write-Log '开始安装 US Guard Desktop 1.1.0'
+    $autostartFlag = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'USGuard\autostart.disabled'
+    if (Test-Path -LiteralPath $autostartFlag) {
+        Remove-Item -LiteralPath $autostartFlag -Force -ErrorAction SilentlyContinue
+        Write-Log '已清除用户退出标记，恢复开机自启与看门狗'
+    }
 
     # 1. Stop the old tray instance. Its Xray/sing-box children are cleaned up by the new instance.
     Get-Process 'USGuard' -ErrorAction SilentlyContinue | ForEach-Object {

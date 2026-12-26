@@ -120,7 +120,7 @@ namespace USGuard
                 if (!_trayHintShown && _trayReady)
                 {
                     _trayHintShown = true;
-                    try { _tray.ShowBalloonTip(2500, "US Guard 仍在运行", "窗口已收起到托盘。右键托盘图标可退出；Xray 与 USG-TUN 会继续守护。", ToolTipIcon.Info); }
+                    try { _tray.ShowBalloonTip(2500, "US Guard 仍在运行", "窗口已收起到托盘。右键托盘图标选择“退出 US Guard”会停止代理并暂停守护。", ToolTipIcon.Info); }
                     catch { }
                 }
                 return;
@@ -151,6 +151,8 @@ namespace USGuard
 
         private void ExitApplication()
         {
+            _service.RequestExit();
+            System.Threading.Thread.Sleep(1200);
             _reallyExit = true;
             if (_tray != null) { try { _tray.Visible = false; } catch { } }
             Close();
@@ -483,7 +485,7 @@ namespace USGuard
                 GuardSnapshot snap = _service.GetSnapshot();
                 _service.SetShowOnStartup(!snap.Settings.ShowOnStartup);
             };
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("退出 US Guard");
+            ToolStripMenuItem exitItem = new ToolStripMenuItem("退出 US Guard（停止代理与守护）");
             exitItem.Click += delegate { ExitApplication(); };
             _trayMenu.Items.Add(showItem);
             _trayMenu.Items.Add(_trayMasterItem);

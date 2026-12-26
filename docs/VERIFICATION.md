@@ -2,6 +2,12 @@
 
 环境：Windows / Admin（Administrators），UAC `ConsentPromptBehaviorAdmin=0`，日期 2026-12-25。
 
+## 干净退出修复（2026-12-26）
+
+- 托盘 **退出 US Guard（停止代理与守护）** 现在写入 `%LOCALAPPDATA%\USGuard\autostart.disabled`，通知扩展 `setEnabled(false)`，随后停止 Xray/TUN 并退出。
+- 实测：存在退出标记时执行计划任务 `USGuard`，5 秒后无 USGuard 进程、标记保留（看门狗静默退出）；手动启动 `USGuard.exe` 后进程恢复、标记被删除，自启重新生效。
+- 用户此前看到“退出后又弹出来”，是因为旧版只关闭进程，计划任务每分钟看门狗仍会重新拉起；现在只有手动启动才会恢复守护。
+
 ## 1.1.0 安全加固（2026-12-25 下午）
 
 - Chrome 硬锁定：删除“关闭 Chrome 美国代理后直连”的语义；TUN 的 `chrome.exe` 规则恒为 `xray-us-socks`，Chrome DNS 恒为 `dns-remote`，扩展始终 `setEnabled(true)`。设置文件里的旧 `ChromeProxyOn` / `ExtensionArmed=false` 会被归一化为强制启用。

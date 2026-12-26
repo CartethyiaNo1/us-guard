@@ -103,6 +103,7 @@ vless://...    vmess://...    trojan://...    ss://...
 - 兜底：`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\USGuard` 运行 `runtime/start-ui-fallback.vbs`，只有在 `USGuard.exe` 不存在时才提权拉起。
 - `ShowOnStartup` 默认 `true`：自启后直接显示主窗口；托盘右键 **开机时显示主窗口** 可关闭，关闭后只驻留托盘并在首次状态就绪时弹气泡。
 - 托盘图标颜色：绿色=保护中，黄色=启动/待验证，红色=异常，灰色=关闭，蓝色=待命。只允许一个常驻实例。
+- **彻底退出：** 托盘右键 **退出 US Guard（停止代理与守护）** 会先通知扩展解除保护、停止 Xray 与 USG-TUN，并写入退出标记；计划任务与 Run 兜底之后的 `--autostart` 启动会静默退出，不再一分钟弹回来。下次双击桌面快捷方式 / 手动启动时，退出标记会自动清除，开机自启恢复。
 
 ## 测试模式（独立开关）
 
@@ -253,6 +254,7 @@ A speed-test app showing 200–400 ms is normally reporting TCP/ICMP RTT. Reusin
 - Fallback: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\USGuard` runs `runtime/start-ui-fallback.vbs`, which only elevates if `USGuard.exe` is absent.
 - `ShowOnStartup` defaults to `true`. Toggle it from the tray menu **开机时显示主窗口**; when off, the app stays in the tray and shows one balloon notification after the first status arrives.
 - Tray colours: green protected, amber starting/degraded, red error, grey off, blue idle. Only one resident instance is allowed.
+- **Clean exit:** tray → **退出 US Guard（停止代理与守护）** disables extension protection, stops Xray and USG-TUN, and writes an exit sentinel. Later `--autostart` launches from the scheduled task or Run fallback exit silently, so the app no longer pops back every minute. Starting it manually from the desktop shortcut clears the sentinel and re-arms autostart.
 
 ## Test mode (independent switch)
 

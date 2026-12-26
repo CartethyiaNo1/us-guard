@@ -45,6 +45,7 @@ namespace USGuard
         private bool _wasMaster;
         private bool _inTestMode;
         private bool _forceExtSync;
+        private volatile bool _exiting;
         private int _xrayRestarts;
         private int _tunRestarts;
 
@@ -162,6 +163,21 @@ namespace USGuard
                 SaveSettingsLocked();
             }
             AddLog(on ? "操作：开启测试模式（代理全部停摆，Chrome 扩展锁定断网）" : "操作：关闭测试模式，恢复原保护状态");
+            _wake.Set();
+        }
+
+        public void RequestExit()
+        {
+            if (_exiting) return;
+            _exiting = true;
+            try
+            {
+                Directory.CreateDirectory(_paths.DataDir);
+                File.WriteAllText(Path.Combine(_paths.DataDir, "autostart.disabled"),
+                    "User exited at " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\n", new UTF8Encoding(false));
+            }
+            catch { }
+            AddLog("用户退出：停止代理并暂停开机自启/看门狗，直到下次手动启动");
             _wake.Set();
         }
 
@@ -498,6 +514,20 @@ namespace USGuard
             DateTime now = DateTime.UtcNow;
             AppSettings s;
             lock (_gate) s = _settings.Clone();
+
+            if (_exiting)
+            {
+                StopTunInternal(false);
+                StopXrayInternal(false);
+                lock (_gate)
+                {
+                    _xrayReady = false;
+                    _tunReady = false;
+                    _appliedVariant = null;
+                }
+                ReconcileExtension(false);
+                return;
+            }
 
             if (s.TestModeOn)
             {

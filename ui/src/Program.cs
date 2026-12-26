@@ -23,6 +23,18 @@ namespace USGuard
             }
             bool startHidden = false;
 
+            // A deliberate tray exit writes this sentinel. Autostart/watchdog
+            // launches then exit silently until the user starts the app manually.
+            string autostartFlag = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "USGuard", "autostart.disabled");
+            if (autostart)
+            {
+                if (File.Exists(autostartFlag)) return 0;
+            }
+            else
+            {
+                try { if (File.Exists(autostartFlag)) File.Delete(autostartFlag); } catch { }
+            }
+
             if (!IsAdministrator())
             {
                 Mutex existing = null;
